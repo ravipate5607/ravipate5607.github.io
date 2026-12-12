@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ravi Patel</title>
   <meta name="description" content="Ravi Patel is a computer science student at the University of Michigan who builds data-heavy software in C++, Python and JavaScript.">
-  <meta name="theme-color" content="#0B2A5B">
+  <meta name="theme-color" content="#000000">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,236 +17,238 @@
 
   <header class="top">
     <div class="top-in">
-      <a class="name" href="#home">Ravi Patel</a>
+      <a class="logo" href="#home" aria-label="Ravi Patel, home">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Ravi Patel</span>
+      </a>
       <nav aria-label="Primary">
-        <a href="#featured">Featured</a>
+        <a href="#market">Market</a>
         <a href="#projects">Projects</a>
         <a href="#experience">Experience</a>
         <a href="#about">About</a>
-        <a href="#contact">Contact</a>
+        <a class="pill" href="#contact">Contact</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
 
+    <!-- HERO -->
     <section class="hero" id="home">
-      <div class="hero-in">
+      <canvas id="smoke" aria-hidden="true"></canvas>
+      <div class="hero-fade" aria-hidden="true"></div>
 
-        <div class="intro">
-          <h1>Ravi Patel</h1>
-          <p class="role">Computer science at the University of Michigan.</p>
-          <p class="pitch">I build data-heavy programs: an order matcher, a Naive Bayes classifier, and a nutrition calculator that refuses to guess. The order book on this page is a small version of the first one. Place an order and watch it match.</p>
-          <p class="actions">
-            <a class="btn primary" href="resume.pdf">Download resume</a>
-            <a class="btn" href="mailto:ravipate@umich.edu">Email me</a>
-          </p>
+      <div class="hero-in">
+        <p class="badge"><span class="dot"></span>Computer science, University of Michigan</p>
+        <h1>I build software that handles real data.</h1>
+        <p class="sub">Order matchers, a Naive Bayes classifier and a client meal-planning app, written in C++, Python and JavaScript.</p>
+        <p class="cta">
+          <a class="btn solid" href="#market">Try the market</a>
+          <a class="btn" href="#projects">See projects</a>
+        </p>
+        <p class="scroll" aria-hidden="true"><span>Scroll down</span><i class="line"></i><i class="mouse"></i><i class="line"></i><span>to run the simulation</span></p>
+      </div>
+
+      <ul class="ticker" aria-label="Skills">
+        <li>C++</li><li>Python</li><li>JavaScript</li><li>Data structures</li><li>Machine learning</li><li>PostgreSQL</li><li>React</li><li>Git</li>
+      </ul>
+    </section>
+
+    <!-- MARKET -->
+    <section class="block" id="market">
+      <div class="wrap">
+        <div class="head">
+          <h2>Stock market simulation</h2>
+          <p>A small version of my C++ project. Traders submit buy and sell orders, and the market matches them by best price first, then earliest arrival. It runs by itself. You can pause it and add your own orders.</p>
         </div>
 
-        <div class="book" id="order-book">
-          <div class="book-head">
-            <h2>Order book</h2>
-            <button class="btn small" type="button" id="replay">Replay</button>
+        <div class="market">
+
+          <div class="stats" aria-label="Market statistics">
+            <div><span>Last price</span><b id="st-last">&ndash;</b></div>
+            <div><span>Running median</span><b id="st-median">&ndash;</b></div>
+            <div><span>Trades</span><b id="st-trades">0</b></div>
+            <div><span>Volume</span><b id="st-volume">0</b></div>
           </div>
 
-          <div class="ladder">
-            <div>
-              <h3>Bids</h3>
-              <ol id="buy-book"></ol>
+          <div class="panel chart-panel">
+            <div class="panel-head">
+              <h3>Price</h3>
+              <ul class="key">
+                <li><i class="k-line"></i>Trade price</li>
+                <li><i class="k-dash"></i>Running median</li>
+              </ul>
             </div>
-            <div>
-              <h3>Asks</h3>
-              <ol id="sell-book"></ol>
+            <canvas id="chart-price" role="img" aria-label="Line chart of trade price and running median over time"></canvas>
+          </div>
+
+          <div class="panel depth-panel">
+            <div class="panel-head">
+              <h3>Market depth</h3>
+              <ul class="key">
+                <li><i class="k-solid"></i>Buy</li>
+                <li><i class="k-hatch"></i>Sell</li>
+              </ul>
+            </div>
+            <canvas id="chart-depth" role="img" aria-label="Chart of total buy and sell quantity at each price"></canvas>
+          </div>
+
+          <div class="panel book-panel">
+            <div class="panel-head"><h3>Order book</h3></div>
+            <div class="cols">
+              <div>
+                <h4>Buy orders</h4>
+                <ol id="buy-book"></ol>
+              </div>
+              <div>
+                <h4>Sell orders</h4>
+                <ol id="sell-book"></ol>
+              </div>
             </div>
           </div>
 
-          <div class="tape">
-            <h3>Trades</h3>
-            <ol id="trade-log" aria-live="polite"></ol>
+          <div class="panel tape-panel">
+            <div class="panel-head"><h3>Trades</h3></div>
+            <ol id="trade-log" aria-live="off"></ol>
           </div>
 
-          <form id="order-form" class="order-form">
-            <label>Side
-              <select id="side">
-                <option value="buy">Buy</option>
-                <option value="sell">Sell</option>
-              </select>
-            </label>
-            <label>Price ($)
-              <input id="price" type="number" min="1" step="1" value="100" required>
-            </label>
-            <label>Quantity
-              <input id="qty" type="number" min="1" step="1" value="10" required>
-            </label>
+          <form id="order-form" class="panel order-panel">
+            <div class="panel-head"><h3>Place an order</h3></div>
+            <div class="fields">
+              <label>Side
+                <select id="side">
+                  <option value="buy">Buy</option>
+                  <option value="sell">Sell</option>
+                </select>
+              </label>
+              <label>Price ($)
+                <input id="price" type="number" min="1" step="1" value="100" required>
+              </label>
+              <label>Quantity
+                <input id="qty" type="number" min="1" step="1" value="10" required>
+              </label>
+            </div>
             <div class="btns">
-              <button class="btn go" type="submit">Place order</button>
-              <button class="btn" type="button" id="reset">Clear book</button>
+              <button class="btn solid" type="submit">Place order</button>
+              <button class="btn" type="button" id="toggle" aria-pressed="false">Pause</button>
+              <button class="btn" type="button" id="reset">Restart</button>
             </div>
+            <p class="note" id="msg" role="status">Orders appear in the book, and a trade happens when a buy price meets a sell price.</p>
           </form>
 
-          <p class="caption">Simplified, single stock. Best price matches first, then the earliest order. A trade happens at the price of whichever order arrived first.</p>
         </div>
 
+        <p class="fine">Simplified, single stock. A trade happens at the price of whichever matched order arrived first. Prices and quantities are random.</p>
       </div>
     </section>
 
-    <section class="row" id="featured">
-      <h2 class="margin">Featured</h2>
-      <div class="body">
-
-        <h3 class="project-title">PantryProof</h3>
-        <p class="tagline">Recipe nutrition that tells you how much to trust it.</p>
-
-        <p>PantryProof is a feature for a food-service menu-planning web app. Staff keep one central list of ingredients with stock levels, allergens and nutrition, either typed in or imported from USDA FoodData Central. Recipes link to those ingredients, and the app works out nutrition per serving.</p>
-        <p>Every recipe carries a status. <strong>Verified</strong> means every ingredient and unit conversion is known. <strong>Incomplete</strong> means something is missing, and the recipe says exactly what. <strong>Estimated</strong> means the numbers come from an older method.</p>
-
-        <ul class="points">
-          <li>Unknown values are never counted as zero.</li>
-          <li>Units convert exactly, or the app flags them as unsupported instead of guessing.</li>
-          <li>Only fully verified results feed the existing reports, and older nutrition data can&rsquo;t be replaced without a manager&rsquo;s confirmation.</li>
-          <li>Stock changes are saved as a transaction history, so quantities are never silently overwritten.</li>
-          <li>I redesigned the Inventory and Recipe pages, including slide-over forms and an in-page nutrition status panel.</li>
-        </ul>
-
-        <p class="stack">Built with React, Vite, Node, Express and PostgreSQL. I defined the scope and requirements and directed development, working with an AI coding assistant.</p>
-
-        <div class="demo" id="nutrition-demo" data-servings="2">
-          <div class="demo-head">
-            <h4>Try it: how a recipe earns its status</h4>
-            <p>Change what&rsquo;s known about an ingredient. The recipe and numbers are made up for this demo, not real client data.</p>
-          </div>
-
-          <div class="table-wrap">
-            <table class="ing-table">
-              <caption>Chicken and rice bowl, 2 servings</caption>
-              <thead>
-                <tr><th scope="col">Ingredient</th><th scope="col">Amount</th><th scope="col">What&rsquo;s known</th><th scope="col" class="num">kcal</th></tr>
-              </thead>
-              <tbody>
-                <tr class="ing" data-name="Chicken breast" data-kcal="330">
-                  <td>Chicken breast</td><td>200 g</td>
-                  <td><select aria-label="Chicken breast: what is known"><option value="ok">Everything</option><option value="nodata">No nutrition data</option><option value="unit">Unit can&rsquo;t convert</option></select></td>
-                  <td class="num">330</td>
-                </tr>
-                <tr class="ing" data-name="White rice, cooked" data-kcal="205">
-                  <td>White rice, cooked</td><td>1 cup</td>
-                  <td><select aria-label="White rice: what is known"><option value="ok">Everything</option><option value="nodata">No nutrition data</option><option value="unit">Unit can&rsquo;t convert</option></select></td>
-                  <td class="num">205</td>
-                </tr>
-                <tr class="ing" data-name="Broccoli" data-kcal="55">
-                  <td>Broccoli</td><td>1 cup</td>
-                  <td><select aria-label="Broccoli: what is known"><option value="ok">Everything</option><option value="nodata">No nutrition data</option><option value="unit">Unit can&rsquo;t convert</option></select></td>
-                  <td class="num">55</td>
-                </tr>
-                <tr class="ing" data-name="Olive oil" data-kcal="119">
-                  <td>Olive oil</td><td>1 tbsp</td>
-                  <td><select aria-label="Olive oil: what is known"><option value="ok">Everything</option><option value="nodata">No nutrition data</option><option value="unit">Unit can&rsquo;t convert</option></select></td>
-                  <td class="num">119</td>
-                </tr>
-                <tr class="ing" data-name="Soy sauce" data-kcal="20">
-                  <td>Soy sauce</td><td>2 tbsp</td>
-                  <td><select aria-label="Soy sauce: what is known"><option value="ok">Everything</option><option value="nodata">No nutrition data</option><option value="unit">Unit can&rsquo;t convert</option></select></td>
-                  <td class="num">20</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="result" aria-live="polite">
-            <span id="nd-badge" class="badge verified">Verified</span>
-            <p id="nd-value" class="value">365 kcal per serving</p>
-            <ul id="nd-detail"></ul>
-          </div>
-
-          <dl class="legend">
-            <div><dt><span class="badge verified">Verified</span></dt><dd>Every ingredient and unit conversion is known.</dd></div>
-            <div><dt><span class="badge incomplete">Incomplete</span></dt><dd>Something is missing, and the recipe lists what.</dd></div>
-            <div><dt><span class="badge estimated">Estimated</span></dt><dd>The numbers come from an older method.</dd></div>
-          </dl>
+    <!-- PROJECTS -->
+    <section class="block" id="projects">
+      <div class="wrap">
+        <div class="head">
+          <h2>Projects</h2>
+          <p>Course work and client work, each chosen for what it taught me about handling messy data.</p>
         </div>
 
-      </div>
-    </section>
+        <div class="grid">
 
-    <section class="row" id="projects">
-      <h2 class="margin">Other projects</h2>
-      <div class="body">
+          <article class="card big">
+            <p class="tag">Client work, Reach Consulting Group</p>
+            <h3>PantryProof</h3>
+            <p class="lede">Recipe nutrition that tells you how much to trust it.</p>
+            <p>A feature for a food-service menu-planning web app. Staff keep one central list of ingredients with stock levels, allergens and nutrition, typed in or imported from USDA FoodData Central. Recipes link to those ingredients, and the app works out nutrition per serving.</p>
+            <p>Each recipe is labeled <strong>Verified</strong> when every ingredient and unit conversion is known, <strong>Incomplete</strong> when something is missing (and it says what), or <strong>Estimated</strong> when the numbers come from an older method.</p>
+            <ul class="points">
+              <li>Unknown values are never counted as zero.</li>
+              <li>Units convert exactly, or the app flags them as unsupported.</li>
+              <li>Older nutrition data can&rsquo;t be replaced without a manager&rsquo;s confirmation.</li>
+              <li>Stock changes are saved as a transaction history.</li>
+            </ul>
+            <p class="stack">React, Vite, Node, Express, PostgreSQL. I defined the scope and requirements and directed development with an AI coding assistant.</p>
+          </article>
 
-        <article class="entry">
-          <div class="entry-head">
+          <article class="card">
+            <p class="tag">EECS course project</p>
             <h3>Stock Market Simulation</h3>
-            <p class="stack">C++, data structures, OOP, STL, templates</p>
-          </div>
-          <p>Simulates a stock market that processes streaming buy and sell orders across multiple stocks and matches trades by price and arrival time.</p>
-          <p>I wrote templated priority queues (sorted, binary heap and pairing heap) behind a shared interface, then built analytics on top: running median prices, per-trader transaction summaries and a time-traveler profit analysis.</p>
-          <p><a href="#home">Try a simplified version in the order book</a></p>
-        </article>
+            <p>Processes streaming buy and sell orders across multiple stocks. I wrote templated priority queues (sorted, binary heap and pairing heap) behind a shared interface, then built running medians, per-trader summaries and a time-traveler profit analysis.</p>
+            <p class="stack">C++, templates, STL</p>
+            <p><a href="#market">Run the simulation above</a></p>
+          </article>
 
-        <article class="entry">
-          <div class="entry-head">
-            <h3>Natural Language ML Classifier</h3>
-            <p class="stack">C++, machine learning, NLP, STL</p>
-          </div>
-          <p>Sorts Piazza posts by topic and relevance after learning from thousands of labeled posts.</p>
-          <p>A multivariate Bernoulli Naive Bayes model on a bag-of-words pipeline built with std::map and std::set. Posts are scored with log-probabilities, class priors and fallback probabilities for words the model has never seen.</p>
-        </article>
+          <article class="card">
+            <p class="tag">EECS course project</p>
+            <h3>Natural Language Classifier</h3>
+            <p>Sorts Piazza posts by topic after learning from thousands of labeled posts. A multivariate Bernoulli Naive Bayes model on a bag-of-words pipeline, scored with log-probabilities and fallback probabilities for unseen words.</p>
+            <p class="stack">C++, machine learning, STL</p>
+          </article>
 
-        <article class="entry">
-          <div class="entry-head">
+          <article class="card">
+            <p class="tag">EECS course project</p>
             <h3>Euchre Card Game</h3>
-            <p class="stack">C++, object-oriented programming, AI</p>
-          </div>
-          <p>A fully playable Euchre game with a computer opponent.</p>
-          <p>Modular classes for cards, players, hands, decks and game state. The computer player evaluates its hand, picks trump and chooses plays, and human and AI strategies are interchangeable.</p>
-        </article>
+            <p>A fully playable Euchre game with a computer opponent that evaluates its hand, picks trump and chooses plays. Human and AI players are interchangeable behind one interface.</p>
+            <p class="stack">C++, object-oriented programming</p>
+          </article>
 
+        </div>
       </div>
     </section>
 
-    <section class="row" id="experience">
-      <h2 class="margin">Experience</h2>
-      <div class="body">
+    <!-- EXPERIENCE -->
+    <section class="block" id="experience">
+      <div class="wrap">
+        <div class="head">
+          <h2>Experience</h2>
+        </div>
 
-        <article class="entry job">
-          <div class="when">
-            <p>2026 to present</p>
-            <p>Ann Arbor, MI</p>
-          </div>
-          <div class="what">
-            <h3>Tech consultant</h3>
-            <p class="org">Reach Consulting Group</p>
-            <ul>
-              <li>Defined requirements and led development of ingredient inventory and recipe nutrition features for a client&rsquo;s menu-planning web app, using React, Vite, Node, Express and PostgreSQL, with an AI coding assistant.</li>
-              <li>Designed a strict nutrition calculator that converts units exactly or flags them as unsupported, never treats missing data as zero, and labels each recipe Verified, Incomplete or Estimated.</li>
-              <li>Worked with a consulting team on a centralized menu planning application for a county government client, supporting nutrition management, meal planning and kitchen workflows.</li>
-            </ul>
-          </div>
-        </article>
+        <div class="jobs">
+          <article class="job">
+            <div class="when">
+              <p>2026 to present</p>
+              <p>Ann Arbor, MI</p>
+            </div>
+            <div class="what">
+              <h3>Tech consultant</h3>
+              <p class="org">Reach Consulting Group</p>
+              <ul>
+                <li>Defined requirements and led development of ingredient inventory and recipe nutrition features for a client&rsquo;s menu-planning web app, with an AI coding assistant.</li>
+                <li>Designed a strict nutrition calculator that converts units exactly or flags them as unsupported, never treats missing data as zero, and labels each recipe Verified, Incomplete or Estimated.</li>
+                <li>Worked with a consulting team on a centralized menu planning application for a county government client, supporting nutrition management, meal planning and kitchen workflows.</li>
+              </ul>
+            </div>
+          </article>
 
-        <article class="entry job">
-          <div class="when">
-            <p>2020 to present</p>
-            <p>Pontiac, MI</p>
-          </div>
-          <div class="what">
-            <h3>President</h3>
-            <p class="org">Nar Narayan Dev Yuvak Mangal (NNDYM)</p>
-            <ul>
-              <li>Set up technology for local facilities: ran Ethernet through attic spaces to extend Wi-Fi coverage and installed security cameras.</li>
-              <li>Produced multi-platform live broadcasts, handling multi-camera switching, audio and live visual transitions for remote audiences.</li>
-              <li>Led weekly youth programs and large community events for 150+ attendees, coordinating schedules, transportation, setup and volunteers across 700 hours of service.</li>
-            </ul>
-          </div>
-        </article>
-
+          <article class="job">
+            <div class="when">
+              <p>2020 to present</p>
+              <p>Pontiac, MI</p>
+            </div>
+            <div class="what">
+              <h3>President</h3>
+              <p class="org">Nar Narayan Dev Yuvak Mangal (NNDYM)</p>
+              <ul>
+                <li>Set up technology for local facilities: ran Ethernet through attic spaces to extend Wi-Fi coverage and installed security cameras.</li>
+                <li>Produced multi-platform live broadcasts, handling multi-camera switching, audio and live visual transitions for remote audiences.</li>
+                <li>Led weekly youth programs and large community events for 150+ attendees, coordinating schedules, transportation, setup and volunteers across 700 hours of service.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
-    <section class="row" id="about">
-      <h2 class="margin">About</h2>
-      <div class="body">
+    <!-- ABOUT -->
+    <section class="block" id="about">
+      <div class="wrap">
+        <div class="head">
+          <h2>About</h2>
+          <p>I&rsquo;m studying Computer Science at the University of Michigan, where I started in 2025. My coursework so far covers Data Structures and Algorithms, Object-Oriented Programming and Discrete Mathematics.</p>
+        </div>
 
-        <p>I&rsquo;m studying Computer Science at the University of Michigan, where I started in 2025. My coursework so far covers Data Structures and Algorithms, Object-Oriented Programming and Discrete Mathematics.</p>
+        <div class="figures">
+          <div><b>3.87</b><span>GPA at the University of Michigan</span></div>
+          <div><b>150+</b><span>Attendees at community events I&rsquo;ve led</span></div>
+          <div><b>700</b><span>Hours contributed to community initiatives</span></div>
+        </div>
 
         <dl class="ledger">
           <div><dt>Languages</dt><dd>C/C++, JavaScript, HTML/CSS, Python</dd></div>
@@ -254,27 +256,19 @@
           <div><dt>Certifications</dt><dd>HTML/CSS, JavaScript, HTML5 Application Development, CompTIA IT Fundamentals, Fusion 360</dd></div>
           <div><dt>Outside class</dt><dd>Detroit Lions, Michigan athletics, gardening, the Ferrari Formula One team and the Detroit Pistons</dd></div>
         </dl>
-
-        <h3 class="totals-title">At a glance</h3>
-        <dl class="totals">
-          <div><dt>GPA at the University of Michigan</dt><dd>3.87</dd></div>
-          <div><dt>Attendees at community events I&rsquo;ve led</dt><dd>150+</dd></div>
-          <div><dt>Hours contributed to community initiatives</dt><dd>700</dd></div>
-        </dl>
-
       </div>
     </section>
 
   </main>
 
   <footer id="contact">
-    <div class="foot-in">
-      <h2>Get in touch</h2>
-      <p>I&rsquo;m happy to talk about any of these projects or how they were built.</p>
-      <p class="foot-links">
-        <a href="mailto:ravipate@umich.edu">ravipate@umich.edu</a>
-        <a href="https://github.com/ravipate5607">GitHub</a>
-        <a href="resume.pdf">Resume (PDF)</a>
+    <div class="wrap foot">
+      <h2>Let&rsquo;s talk.</h2>
+      <p>I&rsquo;m happy to go through any of these projects and how they were built.</p>
+      <p class="cta">
+        <a class="btn solid" href="mailto:ravipate@umich.edu">ravipate@umich.edu</a>
+        <a class="btn" href="https://github.com/ravipate5607">GitHub</a>
+        <a class="btn" href="resume.pdf">Resume (PDF)</a>
       </p>
       <p class="fine">&copy; 2026 Ravi Patel</p>
     </div>
