@@ -1,29 +1,83 @@
-// ---------------------------------------------------------------
-// 1) Nav: highlight the section you're reading.
-// ---------------------------------------------------------------
+// ===============================================================
+// Shared canvas helpers (used by the market charts and the race)
+// ===============================================================
+var ChartUtil = (function () {
+  function setup(canvas) {
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth;
+    var h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function grid(ctx, w, h, left, top, bottom, lo, hi, format) {
+    ctx.font = '12px Inter, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right';
+    ctx.lineWidth = 1;
+    var ticks = 4;
+    for (var i = 0; i <= ticks; i++) {
+      var v = lo + (hi - lo) * (i / ticks);
+      var y = bottom - (bottom - top) * (i / ticks);
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.beginPath();
+      ctx.moveTo(left, y + 0.5);
+      ctx.lineTo(w, y + 0.5);
+      ctx.stroke();
+      ctx.fillStyle = '#6f6f77';
+      ctx.fillText(format(v), left - 8, y);
+    }
+  }
+
+  function message(c, text) {
+    c.ctx.fillStyle = '#6f6f77';
+    c.ctx.font = '14px Inter, sans-serif';
+    c.ctx.textAlign = 'center';
+    c.ctx.textBaseline = 'middle';
+    c.ctx.fillText(text, c.w / 2, c.h / 2);
+  }
+
+  return { setup: setup, grid: grid, message: message };
+})();
+
+// ===============================================================
+// 1) Header: darken on scroll, progress line, current-section link
+// ===============================================================
 (function () {
   var links = document.querySelectorAll('.top nav a[href^="#"]:not(.pill)');
   var sections = Array.prototype.slice.call(document.querySelectorAll('main section[id]'));
-  if (!links.length || !sections.length) return;
+  var bar = document.querySelector('.top');
+  var prog = document.getElementById('progress-bar');
 
-  function spy() {
-    var y = window.scrollY + 160;
+  function onScroll() {
+    var y = window.scrollY;
+    if (bar) bar.classList.toggle('scrolled', y > 40);
+    if (prog) {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      prog.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
+    }
+    var probe = y + 160;
     var current = null;
-    sections.forEach(function (s) { if (s.offsetTop <= y) current = s.id; });
+    sections.forEach(function (s) { if (s.offsetTop <= probe) current = s.id; });
     Array.prototype.forEach.call(links, function (l) {
       l.classList.toggle('active', l.getAttribute('href') === '#' + current);
     });
-    var bar = document.querySelector('.top');
-    if (bar) bar.classList.toggle('scrolled', window.scrollY > 40);
   }
-  window.addEventListener('scroll', spy, { passive: true });
-  spy();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
 })();
 
-// ---------------------------------------------------------------
-// 2) Hero background: slow, smoky grayscale clouds (WebGL).
-//    If WebGL isn't available the page keeps a plain black background.
-// ---------------------------------------------------------------
+// ===============================================================
+// 2) Hero background: slow grayscale smoke (WebGL) that bends
+//    toward your cursor. Falls back to plain black without WebGL.
+// ===============================================================
 (function () {
   var canvas = document.getElementById('smoke');
   if (!canvas) return;
@@ -33,21 +87,25 @@
   var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
   var fs = [
     'precision mediump float;',
-    'uniform vec2 r; uniform float t;',
+    'uniform vec2 r; uniform vec2 m; uniform float t;',
     'float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
     'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);',
     '  return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }',
     'float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int k = 0; k < 5; k++){ v += a * n(p); p = p * 2.02 + 7.3; a *= 0.5; } return v; }',
     'void main(){',
     '  vec2 uv = gl_FragCoord.xy / r.xy;',
-    '  vec2 p = uv * vec2(r.x / r.y, 1.0) * 1.6;',
+    '  vec2 asp = vec2(r.x / r.y, 1.0);',
+    '  vec2 d = (uv - m) * asp;',
+    '  float g = exp(-dot(d, d) * 7.0);',
+    '  vec2 w = uv - (uv - m) * g * 0.22;',
+    '  vec2 p = w * asp * 1.6;',
     '  float s = t * 0.045;',
     '  vec2 q = vec2(fbm(p + s), fbm(p + vec2(5.2, 1.3) - s));',
     '  float f = fbm(p + 2.6 * q + vec2(s * 0.6, -s * 0.4));',
     '  float side = smoothstep(0.1, 1.0, uv.x) * 0.9 + 0.15;',
     '  float low = smoothstep(1.0, 0.0, uv.y) * 0.55 + 0.45;',
     '  float c = smoothstep(0.32, 0.88, f) * side * low;',
-    '  gl_FragColor = vec4(vec3(c * 1.0), 1.0);',
+    '  gl_FragColor = vec4(vec3(c), 1.0);',
     '}'
   ].join('\n');
 
@@ -76,12 +134,23 @@
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
   var uR = gl.getUniformLocation(prog, 'r');
+  var uM = gl.getUniformLocation(prog, 'm');
   var uT = gl.getUniformLocation(prog, 't');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var running = true;
+  var target = [0.72, 0.5], cur = [0.72, 0.5];
+
+  var hero = canvas.parentNode;
+  if (!reduce && hero) {
+    hero.addEventListener('mousemove', function (e) {
+      var rect = canvas.getBoundingClientRect();
+      target[0] = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      target[1] = Math.max(0, Math.min(1, 1 - (e.clientY - rect.top) / rect.height));
+    });
+  }
 
   function size() {
-    var scale = 0.5; // render at half resolution: it's blurry smoke anyway
+    var scale = 0.5; // half resolution is plenty for soft smoke
     var w = Math.max(2, Math.floor(canvas.clientWidth * scale));
     var h = Math.max(2, Math.floor(canvas.clientHeight * scale));
     if (canvas.width !== w || canvas.height !== h) {
@@ -93,7 +162,10 @@
 
   function draw(ms) {
     size();
+    cur[0] += (target[0] - cur[0]) * 0.06;
+    cur[1] += (target[1] - cur[1]) * 0.06;
     gl.uniform2f(uR, canvas.width, canvas.height);
+    gl.uniform2f(uM, cur[0], cur[1]);
     gl.uniform1f(uT, ms / 1000);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
@@ -119,14 +191,17 @@
   }
 })();
 
-// ---------------------------------------------------------------
-// 3) Stock market simulation.
+// ===============================================================
+// 3) Stock market simulation
 //    Priority: best price first, then earliest arrival.
 //    A trade happens at the price of the order that arrived first.
-// ---------------------------------------------------------------
+// ===============================================================
 (function () {
   var form = document.getElementById('order-form');
   if (!form) return;
+
+  var setup = ChartUtil.setup;
+  var drawGrid = ChartUtil.grid;
 
   var buyBook = document.getElementById('buy-book');
   var sellBook = document.getElementById('sell-book');
@@ -146,14 +221,14 @@
 
   var buys, sells, trades, nextId, shown, medians, volume, mid, timer, paused;
 
-  // ---- tiny deterministic random so the opening looks the same each visit
+  // small deterministic random so the opening looks the same each visit
   var seedValue = 7;
   function rand() {
     seedValue = (seedValue * 16807) % 2147483647;
     return (seedValue - 1) / 2147483646;
   }
 
-  // ---- running median (two heaps would do this in O(log n); a sorted list is fine for a demo)
+  // running median (a sorted list is fine at this size; the C++ version uses two heaps)
   var sortedPrices;
   function median() {
     var n = sortedPrices.length;
@@ -203,7 +278,6 @@
     return made;
   }
 
-  // ---- list rendering
   function row(left, right, cls) {
     var li = document.createElement('li');
     if (cls) li.className = cls;
@@ -247,44 +321,10 @@
     stVolume.textContent = volume;
   }
 
-  // ---- canvas helpers
-  function setup(canvas) {
-    var dpr = window.devicePixelRatio || 1;
-    var w = canvas.clientWidth;
-    var h = canvas.clientHeight;
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-    }
-    var ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    return { ctx: ctx, w: w, h: h };
-  }
-
   function niceRange(lo, hi) {
     if (lo === hi) { lo -= 1; hi += 1; }
     var pad = (hi - lo) * 0.15;
     return [Math.floor(lo - pad), Math.ceil(hi + pad)];
-  }
-
-  function drawGrid(ctx, w, h, left, top, bottom, lo, hi, format) {
-    ctx.font = '12px Inter, sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'right';
-    ctx.lineWidth = 1;
-    var ticks = 4;
-    for (var i = 0; i <= ticks; i++) {
-      var v = lo + (hi - lo) * (i / ticks);
-      var y = bottom - (bottom - top) * (i / ticks);
-      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-      ctx.beginPath();
-      ctx.moveTo(left, y + 0.5);
-      ctx.lineTo(w, y + 0.5);
-      ctx.stroke();
-      ctx.fillStyle = '#6f6f77';
-      ctx.fillText(format(v), left - 8, y);
-    }
   }
 
   function drawPrice() {
@@ -292,14 +332,7 @@
     var ctx = c.ctx, w = c.w, h = c.h;
     var left = 46, top = 10, bottom = h - 24;
 
-    if (trades.length < 2) {
-      ctx.fillStyle = '#6f6f77';
-      ctx.font = '14px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('Waiting for trades', w / 2, h / 2);
-      return;
-    }
+    if (trades.length < 2) { ChartUtil.message(c, 'Waiting for trades'); return; }
 
     var windowSize = 60;
     var start = Math.max(0, trades.length - windowSize);
@@ -314,7 +347,6 @@
     function X(i) { return left + (w - left - 8) * (pts.length === 1 ? 0 : i / (pts.length - 1)); }
     function Y(v) { return bottom - (bottom - top) * ((v - lo) / (hi - lo)); }
 
-    // soft fill under the price line
     var grad = ctx.createLinearGradient(0, top, 0, bottom);
     grad.addColorStop(0, 'rgba(255,255,255,0.18)');
     grad.addColorStop(1, 'rgba(255,255,255,0)');
@@ -326,7 +358,6 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // price line
     ctx.beginPath();
     pts.forEach(function (t, i) { if (i) ctx.lineTo(X(i), Y(t.price)); else ctx.moveTo(X(i), Y(t.price)); });
     ctx.strokeStyle = '#ffffff';
@@ -334,7 +365,6 @@
     ctx.lineJoin = 'round';
     ctx.stroke();
 
-    // running median (dashed)
     ctx.beginPath();
     med.forEach(function (m, i) { if (i) ctx.lineTo(X(i), Y(m)); else ctx.moveTo(X(i), Y(m)); });
     ctx.setLineDash([6, 5]);
@@ -343,7 +373,6 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // last point
     var lx = X(pts.length - 1), ly = Y(pts[pts.length - 1].price);
     ctx.beginPath();
     ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
@@ -362,7 +391,6 @@
     var ctx = c.ctx, w = c.w, h = c.h;
     var left = 34, top = 10, bottom = h - 24;
 
-    // total quantity at each price
     function levels(list) {
       var map = {};
       list.forEach(function (o) { map[o.price] = (map[o.price] || 0) + o.qty; });
@@ -370,14 +398,7 @@
     }
     var bl = levels(buys), sl = levels(sells);
 
-    if (!bl.length && !sl.length) {
-      ctx.fillStyle = '#6f6f77';
-      ctx.font = '14px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('The book is empty', w / 2, h / 2);
-      return;
-    }
+    if (!bl.length && !sl.length) { ChartUtil.message(c, 'The book is empty'); return; }
 
     var prices = bl.concat(sl).map(function (l) { return l.price; });
     var pLo = Math.min.apply(null, prices) - 2;
@@ -392,7 +413,6 @@
     function X(p) { return left + 8 + (w - left - 16) * ((p - pLo) / span); }
     function H(q) { return (bottom - top) * (q / qMax); }
 
-    // pattern for sell bars
     var pat = document.createElement('canvas');
     pat.width = 6; pat.height = 6;
     var pc = pat.getContext('2d');
@@ -418,10 +438,8 @@
       ctx.strokeRect(x + 0.75, y + 0.75, barW - 1.5, H(l.qty) - 1.5);
     });
 
-    // price labels under the bars
     ctx.fillStyle = '#6f6f77';
     ctx.font = '12px Inter, sans-serif';
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     ctx.fillText('$' + pLo, left, h - 6);
@@ -447,12 +465,11 @@
     drawDepth();
   }
 
-  // ---- automatic traders
   function randomOrder() {
     var drift = Math.round((rand() - 0.5) * 2);
     mid = Math.max(60, Math.min(140, mid + drift));
     var side = rand() < 0.5 ? 'buy' : 'sell';
-    var spread = Math.round((rand() - 0.42) * 8);          // sometimes crosses the spread
+    var spread = Math.round((rand() - 0.42) * 8);
     var price = side === 'buy' ? mid - 2 + spread : mid + 2 - spread;
     price = Math.max(50, price);
     var qty = 3 + Math.floor(rand() * 18);
@@ -464,7 +481,6 @@
     if (paused) return;
     timer = setTimeout(function () {
       randomOrder();
-      // keep the visible book from growing forever
       if (buys.length > 14) buys.length = 14;
       if (sells.length > 14) sells.length = 14;
       schedule();
@@ -479,7 +495,6 @@
 
   function start() {
     reset();
-    // opening burst so the charts aren't empty
     for (var i = 0; i < 28; i++) randomOrder();
     render();
     if (reduce) { paused = true; toggleBtn.textContent = 'Resume'; toggleBtn.setAttribute('aria-pressed', 'true'); }
@@ -522,7 +537,6 @@
     resizeTimer = setTimeout(function () { drawPrice(); drawDepth(); }, 120);
   });
 
-  // only run the simulation while it is on screen
   var section = document.getElementById('market');
   if (section && 'IntersectionObserver' in window && !reduce) {
     new IntersectionObserver(function (entries) {
@@ -534,4 +548,484 @@
 
   paused = false;
   start();
+})();
+
+// ===============================================================
+// 4) Data structure race: sorted array vs binary heap.
+//    Both handle the same random stream of orders. We count
+//    comparisons, which is how the C++ project compares them too.
+// ===============================================================
+(function () {
+  var canvas = document.getElementById('chart-race');
+  if (!canvas) return;
+
+  var runBtn = document.getElementById('race-run');
+  var outS = document.getElementById('race-sorted');
+  var outH = document.getElementById('race-heap');
+  var outR = document.getElementById('race-ratio');
+  var segBtns = document.querySelectorAll('.seg-btn');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var n = 2000, raf = null, last = null, lastIdx = 0;
+
+  function fmt(v) { return Math.round(v).toLocaleString('en-US'); }
+  function short(v) {
+    if (v >= 1e6) return (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M';
+    if (v >= 1e3) return Math.round(v / 1e3) + 'k';
+    return String(Math.round(v));
+  }
+  function niceMax(v) {
+    var p = Math.pow(10, Math.floor(Math.log(v) / Math.LN10));
+    return Math.ceil(v / p) * p;
+  }
+
+  function rng(seed) {
+    var s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  }
+
+  function simulate(count, seed) {
+    var r = rng(seed);
+    var sa = [], sc = 0;   // sorted array (ascending, best price at the end)
+    var ha = [], hc = 0;   // binary max-heap
+    var step = Math.max(1, Math.floor(count / 80));
+    var pts = [[0, 0, 0]];
+
+    for (var i = 1; i <= count; i++) {
+      var x = Math.floor(r() * 1000000);
+      var doPop = r() < 0.5;
+
+      // sorted array: insert by scanning from the back
+      var j = sa.length;
+      sa.push(x);
+      while (j > 0) {
+        sc++;
+        if (sa[j - 1] > x) { sa[j] = sa[j - 1]; j--; } else break;
+      }
+      sa[j] = x;
+
+      // heap: sift up
+      var k = ha.length;
+      ha.push(x);
+      while (k > 0) {
+        var p = (k - 1) >> 1;
+        hc++;
+        if (ha[p] < x) { ha[k] = ha[p]; k = p; } else break;
+      }
+      ha[k] = x;
+
+      if (doPop) {
+        sa.pop(); // best price is at the end, so this costs no comparisons
+
+        var lastItem = ha.pop();
+        if (ha.length) {
+          var m = 0, len = ha.length;
+          for (;;) {
+            var l = 2 * m + 1;
+            if (l >= len) break;
+            var c = l;
+            if (l + 1 < len) { hc++; if (ha[l + 1] > ha[l]) c = l + 1; }
+            hc++;
+            if (ha[c] > lastItem) { ha[m] = ha[c]; m = c; } else break;
+          }
+          ha[m] = lastItem;
+        }
+      }
+
+      if (i % step === 0 || i === count) pts.push([i, sc, hc]);
+    }
+    return { n: count, pts: pts, sorted: sc, heap: hc };
+  }
+
+  function draw(res, idx) {
+    var c = ChartUtil.setup(canvas);
+    var ctx = c.ctx, w = c.w, h = c.h;
+    var left = 52, top = 10, bottom = h - 26;
+    var maxY = niceMax(Math.max(res.sorted, res.heap));
+
+    ChartUtil.grid(ctx, w, h, left, top, bottom, 0, maxY, short);
+
+    function X(i) { return left + (w - left - 10) * (i / res.n); }
+    function Y(v) { return bottom - (bottom - top) * (v / maxY); }
+
+    function line(col, dash, color, width) {
+      ctx.beginPath();
+      for (var i = 0; i <= idx; i++) {
+        var p = res.pts[i];
+        if (i) ctx.lineTo(X(p[0]), Y(p[col])); else ctx.moveTo(X(p[0]), Y(p[col]));
+      }
+      ctx.setLineDash(dash);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.setLineDash([]);
+      var e = res.pts[idx];
+      ctx.beginPath();
+      ctx.arc(X(e[0]), Y(e[col]), 4, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    line(2, [6, 5], '#9a9aa2', 2);
+    line(1, [], '#ffffff', 2.2);
+
+    ctx.fillStyle = '#6f6f77';
+    ctx.font = '12px Inter, sans-serif';
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillText('0', left, h - 6);
+    ctx.textAlign = 'right';
+    ctx.fillText(fmt(res.n) + ' orders', w - 2, h - 6);
+  }
+
+  function finish(res) {
+    var ratio = res.sorted / res.heap;
+    outR.textContent = ratio >= 1.5
+      ? (ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)) + '× more'
+      : 'About the same';
+    canvas.setAttribute('aria-label',
+      'Line chart: after ' + fmt(res.n) + ' orders the sorted array made ' + fmt(res.sorted) +
+      ' comparisons and the binary heap made ' + fmt(res.heap) + '.');
+  }
+
+  function play() {
+    cancelAnimationFrame(raf);
+    var seed = Math.floor(Math.random() * 2000000000) + 1;
+    var res = simulate(n, seed);
+    last = res;
+    runBtn.textContent = 'Run again';
+    outR.textContent = '–';
+    var t0 = null;
+
+    function frame(ts) {
+      if (t0 === null) t0 = ts;
+      var t = reduce ? 1 : Math.min(1, (ts - t0) / 1800);
+      var e = 1 - Math.pow(1 - t, 3);
+      var idx = Math.round(e * (res.pts.length - 1));
+      lastIdx = idx;
+      draw(res, idx);
+      var p = res.pts[idx];
+      outS.textContent = fmt(p[1]);
+      outH.textContent = fmt(p[2]);
+      if (t < 1) raf = requestAnimationFrame(frame); else finish(res);
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  Array.prototype.forEach.call(segBtns, function (b) {
+    b.addEventListener('click', function () {
+      n = parseInt(b.getAttribute('data-n'), 10);
+      Array.prototype.forEach.call(segBtns, function (o) {
+        o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+      });
+      play();
+    });
+  });
+  runBtn.addEventListener('click', play);
+
+  window.addEventListener('resize', function () {
+    if (last) draw(last, lastIdx);
+  });
+
+  ChartUtil.message(ChartUtil.setup(canvas), 'Choose a size, then run the race');
+
+  if ('IntersectionObserver' in window) {
+    var started = false;
+    new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting && !started) { started = true; play(); }
+    }, { threshold: 0.35 }).observe(canvas);
+  } else {
+    play();
+  }
+})();
+
+// ===============================================================
+// 5) Post classifier: a small Naive Bayes model trained in the
+//    browser on 32 short posts written for this page.
+//    Same scheme as the C++ project: each post counts a word once,
+//    scores are log-probabilities, and words missing from a class
+//    fall back to how common they are overall, or to 1 / N if the
+//    model has never seen them.
+// ===============================================================
+(function () {
+  var input = document.getElementById('clf-text');
+  if (!input) return;
+
+  var barsEl = document.getElementById('clf-bars');
+  var wordsEl = document.getElementById('clf-words');
+  var wordsTitle = document.getElementById('clf-words-title');
+  var verdict = document.getElementById('clf-verdict');
+  var noteEl = document.getElementById('clf-note');
+  var chips = document.querySelectorAll('.chip');
+
+  var DATA = {
+    Project: [
+      'my heap code segfaults on the autograder',
+      'autograder says my output is wrong but it matches on my laptop',
+      'valgrind reports a memory leak in my project',
+      'how do i submit my project to the autograder',
+      'my code compiles but fails the test cases',
+      'is it ok to use a vector in the project',
+      'segfault when i pop from an empty queue in my code',
+      'makefile error when building the project'
+    ],
+    Exam: [
+      'when is the midterm and what does it cover',
+      'can someone share practice exam problems',
+      'will the exam have questions on heaps',
+      'how should i study for the final exam',
+      'is the midterm open note or closed note',
+      'how is the exam curved',
+      'does the cheat sheet have to be handwritten for the exam',
+      'where is the final exam room'
+    ],
+    Lecture: [
+      'can someone explain big o of merge sort',
+      'i do not understand why a heap is faster than a sorted array',
+      'what is the difference between a stack and a queue',
+      'the slides from lecture on hash tables are confusing',
+      'why is the amortized cost of push back constant',
+      'can you explain recursion from lecture again',
+      'what does the lecture mean by invariant',
+      'how does a binary search tree stay balanced'
+    ],
+    Logistics: [
+      'when are office hours this week',
+      'is lecture recorded and where can i find the recording',
+      'the project deadline is extended right',
+      'can i switch to a different discussion section',
+      'what is the late submission policy',
+      'i missed class because i was sick who do i email',
+      'is attendance required at discussion section',
+      'how do i join the waitlist for office hours'
+    ]
+  };
+  var classes = Object.keys(DATA);
+
+  function tokens(text) {
+    var seen = {}, out = [];
+    text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').forEach(function (w) {
+      if (w.length > 1 && !seen[w]) { seen[w] = true; out.push(w); }
+    });
+    return out;
+  }
+
+  // training
+  var N = 0, perClass = {}, inClass = {}, total = {};
+  classes.forEach(function (c) {
+    perClass[c] = DATA[c].length;
+    inClass[c] = {};
+    N += DATA[c].length;
+    DATA[c].forEach(function (post) {
+      tokens(post).forEach(function (w) {
+        inClass[c][w] = (inClass[c][w] || 0) + 1;
+        total[w] = (total[w] || 0) + 1;
+      });
+    });
+  });
+
+  function logP(w, c) {
+    var k = inClass[c][w];
+    if (k) return Math.log(k / perClass[c]);
+    if (total[w]) return Math.log(total[w] / N);
+    return Math.log(1 / N);
+  }
+
+  function classify(words) {
+    var scores = classes.map(function (c) {
+      var s = Math.log(perClass[c] / N);
+      words.forEach(function (w) { s += logP(w, c); });
+      return { name: c, score: s, p: 0 };
+    });
+    var max = Math.max.apply(null, scores.map(function (s) { return s.score; }));
+    var sum = 0;
+    scores.forEach(function (s) { s.p = Math.exp(s.score - max); sum += s.p; });
+    scores.forEach(function (s) { s.p /= sum; });
+    return scores;
+  }
+
+  // build the four bars once
+  var rows = classes.map(function (c) {
+    var li = document.createElement('li');
+    var name = document.createElement('span');
+    var track = document.createElement('span');
+    var fill = document.createElement('i');
+    var pct = document.createElement('span');
+    name.textContent = c;
+    track.className = 'track';
+    fill.className = 'fill';
+    pct.className = 'pct';
+    pct.textContent = '0%';
+    track.appendChild(fill);
+    li.appendChild(name);
+    li.appendChild(track);
+    li.appendChild(pct);
+    barsEl.appendChild(li);
+    return { li: li, fill: fill, pct: pct };
+  });
+
+  function pctText(p) {
+    var v = p * 100;
+    if (v >= 99.5) return '>99%';
+    if (v < 0.5) return '<1%';
+    return Math.round(v) + '%';
+  }
+
+  function render() {
+    var words = tokens(input.value);
+    var known = words.filter(function (w) { return total[w]; });
+    var unknown = words.filter(function (w) { return !total[w]; });
+
+    wordsEl.textContent = '';
+    noteEl.textContent = '';
+
+    if (!words.length) {
+      verdict.textContent = 'Type a post to classify';
+      rows.forEach(function (r) { r.fill.style.width = '0%'; r.pct.textContent = '0%'; r.li.classList.remove('win'); });
+      wordsTitle.textContent = 'Words that decided it';
+      return;
+    }
+
+    var scores = classify(words);
+    var ranked = scores.slice().sort(function (a, b) { return b.p - a.p; });
+    var top = ranked[0], second = ranked[1];
+
+    scores.forEach(function (s, i) {
+      rows[i].fill.style.width = (s.p * 100).toFixed(1) + '%';
+      rows[i].pct.textContent = pctText(s.p);
+      rows[i].li.classList.toggle('win', s === top && known.length > 0);
+    });
+
+    if (!known.length) {
+      verdict.textContent = 'Not sure';
+      wordsTitle.textContent = 'Words that decided it';
+      noteEl.textContent = 'None of these words appeared in the training posts, so the model only knows how common each topic is.';
+      return;
+    }
+
+    verdict.textContent = 'Most likely ' + top.name + ' (' + pctText(top.p) + ')';
+    wordsTitle.textContent = 'Words that decided it: ' + top.name + ' vs ' + second.name;
+
+    var diffs = known.map(function (w) { return { w: w, d: logP(w, top.name) - logP(w, second.name) }; })
+      .filter(function (x) { return Math.abs(x.d) >= 0.15; })
+      .sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); })
+      .slice(0, 5);
+
+    if (!diffs.length) {
+      var li0 = document.createElement('li');
+      li0.textContent = 'No single word stands out. These two topics are close.';
+      wordsEl.appendChild(li0);
+    }
+    var maxAbs = diffs.length ? Math.abs(diffs[0].d) : 1;
+    diffs.forEach(function (x) {
+      var li = document.createElement('li');
+      if (x.d < 0) li.className = 'neg';
+      var word = document.createElement('span');
+      var track = document.createElement('span');
+      var fill = document.createElement('i');
+      var to = document.createElement('span');
+      word.textContent = x.w;
+      track.className = 'track';
+      fill.className = 'fill';
+      fill.style.width = (Math.abs(x.d) / maxAbs * 100).toFixed(0) + '%';
+      to.className = 'to';
+      to.textContent = 'toward ' + (x.d > 0 ? top.name : second.name);
+      track.appendChild(fill);
+      li.appendChild(word);
+      li.appendChild(track);
+      li.appendChild(to);
+      wordsEl.appendChild(li);
+    });
+
+    if (unknown.length) {
+      noteEl.textContent = 'Never seen in training, so they count the same for every topic: ' + unknown.join(', ') + '.';
+    }
+  }
+
+  var timer;
+  input.addEventListener('input', function () {
+    clearTimeout(timer);
+    timer = setTimeout(render, 100);
+  });
+  Array.prototype.forEach.call(chips, function (chip) {
+    chip.addEventListener('click', function () {
+      input.value = chip.getAttribute('data-text');
+      render();
+      input.focus();
+    });
+  });
+
+  render();
+})();
+
+// ===============================================================
+// 6) Count-up numbers in the "figures" row
+// ===============================================================
+(function () {
+  var els = document.querySelectorAll('.figures b');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!els.length || reduce || !('IntersectionObserver' in window)) return;
+
+  function animate(el) {
+    var p = el._p;
+    var t0 = null;
+    function frame(ts) {
+      if (t0 === null) t0 = ts;
+      var t = Math.min(1, (ts - t0) / 1100);
+      var e = 1 - Math.pow(1 - t, 3);
+      el.textContent = (p.end * e).toFixed(p.dec) + p.suffix;
+      if (t < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      animate(e.target);
+    });
+  }, { threshold: 0.6 });
+
+  Array.prototype.forEach.call(els, function (el) {
+    var m = /^([\d.]+)(.*)$/.exec(el.textContent.trim());
+    if (!m) return;
+    el._p = { end: parseFloat(m[1]), dec: (m[1].split('.')[1] || '').length, suffix: m[2] };
+    el.textContent = (0).toFixed(el._p.dec) + el._p.suffix;
+    io.observe(el);
+  });
+})();
+
+// ===============================================================
+// 7) Skills marquee and copy-email button
+// ===============================================================
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var t = document.querySelector('.ticker');
+  if (t && !reduce) {
+    Array.prototype.slice.call(t.children).forEach(function (li) {
+      var c = li.cloneNode(true);
+      c.setAttribute('aria-hidden', 'true');
+      t.appendChild(c);
+    });
+    t.classList.add('run');
+  }
+
+  var btn = document.getElementById('copy-email');
+  if (btn) {
+    var email = 'ravipate@umich.edu';
+    btn.addEventListener('click', function () {
+      function done(ok) {
+        btn.textContent = ok ? 'Copied' : email;
+        setTimeout(function () { btn.textContent = 'Copy email'; }, 2000);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(email).then(function () { done(true); }, function () { done(false); });
+      } else {
+        done(false);
+      }
+    });
+  }
 })();

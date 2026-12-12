@@ -6,6 +6,10 @@
   <title>Ravi Patel</title>
   <meta name="description" content="Ravi Patel is a computer science student at the University of Michigan who builds data-heavy software in C++, Python and JavaScript.">
   <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Crect x='6' y='6' width='9' height='9' rx='3' fill='%23fff'/%3E%3Crect x='17' y='6' width='9' height='9' rx='3' fill='%23fff'/%3E%3Crect x='6' y='17' width='9' height='9' rx='3' fill='%23fff'/%3E%3Crect x='17' y='17' width='9' height='9' rx='3' fill='%23fff'/%3E%3C/svg%3E">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Ravi Patel">
+  <meta property="og:description" content="Computer science student at the University of Michigan. Live demos: a stock market simulation, a data structure race and a Naive Bayes classifier.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -23,12 +27,14 @@
       </a>
       <nav aria-label="Primary">
         <a href="#market">Market</a>
+        <a href="#classifier">Classifier</a>
         <a href="#projects">Projects</a>
         <a href="#experience">Experience</a>
         <a href="#about">About</a>
         <a class="pill" href="#contact">Contact</a>
       </nav>
     </div>
+    <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
   </header>
 
   <main id="main">
@@ -59,9 +65,11 @@
     </div>
 </div>
 
+      <div class="ticker-wrap">
       <ul class="ticker" aria-label="Skills">
         <li>C++</li><li>Python</li><li>JavaScript</li><li>Data structures</li><li>Machine learning</li><li>PostgreSQL</li><li>React</li><li>Git</li>
       </ul>
+      </div>
     </section>
 
     <!-- MARKET -->
@@ -146,9 +154,70 @@
             <p class="note" id="msg" role="status">Orders appear in the book, and a trade happens when a buy price meets a sell price.</p>
           </form>
 
+          <div class="panel race-panel" id="race">
+            <div class="panel-head">
+              <h3>Why the order book uses a heap</h3>
+              <ul class="key">
+                <li><i class="k-line"></i>Sorted array</li>
+                <li><i class="k-dash"></i>Binary heap</li>
+              </ul>
+            </div>
+            <p class="race-note">Each side of the book is a priority queue that hands back the best price first. Here two versions handle the same random stream of orders. Every order is added, and about half the time the best order is taken off. The chart counts how many comparisons each one makes.</p>
+            <div class="race-body">
+              <canvas id="chart-race" role="img" aria-label="Line chart comparing comparisons made by a sorted array and a binary heap"></canvas>
+              <div class="race-side">
+                <div class="seg" role="group" aria-label="Number of orders">
+                  <button class="seg-btn" type="button" data-n="500" aria-pressed="false">500</button>
+                  <button class="seg-btn" type="button" data-n="2000" aria-pressed="true">2,000</button>
+                  <button class="seg-btn" type="button" data-n="8000" aria-pressed="false">8,000</button>
+                </div>
+                <button class="btn solid" id="race-run" type="button">Run race</button>
+                <dl class="race-out" aria-live="polite">
+                  <div><dt>Sorted array</dt><dd id="race-sorted">&ndash;</dd></div>
+                  <div><dt>Binary heap</dt><dd id="race-heap">&ndash;</dd></div>
+                  <div><dt>Difference</dt><dd id="race-ratio">&ndash;</dd></div>
+                </dl>
+              </div>
+            </div>
+          </div>
+
         </div>
 
-        <p class="fine">Simplified, single stock. A trade happens at the price of whichever matched order arrived first. Prices and quantities are random.</p>
+        <p class="fine">Simplified, single stock. A trade happens at the price of whichever matched order arrived first. Prices and quantities are random. In the race, the sorted array inserts by scanning from the back, and a new random stream is used every run.</p>
+      </div>
+    </section>
+
+        <!-- CLASSIFIER -->
+    <section class="block" id="classifier">
+      <div class="wrap">
+        <div class="head">
+          <h2>Post classifier</h2>
+          <p>A small version of my Naive Bayes project. It learned from 32 short forum posts that I made up for this page, then guesses which topic a new post belongs to. Type your own or pick an example, and see which words pushed the guess.</p>
+        </div>
+
+        <div class="clf">
+          <div class="panel clf-in">
+            <div class="panel-head"><h3>Your post</h3></div>
+            <label class="sr" for="clf-text">Type a forum post</label>
+            <textarea id="clf-text" rows="5" maxlength="280" placeholder="Type a forum post, such as: my heap code fails the autograder">my heap code segfaults on the autograder</textarea>
+            <div class="chips">
+              <button class="chip" type="button" data-text="my heap code segfaults on the autograder">Code question</button>
+              <button class="chip" type="button" data-text="when is the midterm and does the cheat sheet have to be handwritten">Exam question</button>
+              <button class="chip" type="button" data-text="can someone explain why merge sort is big o of n log n">Lecture question</button>
+              <button class="chip" type="button" data-text="is the project deadline extended and what is the late policy">Deadline question</button>
+            </div>
+          </div>
+
+          <div class="panel clf-out">
+            <div class="panel-head"><h3>Guess</h3><span class="verdict" id="clf-verdict" aria-live="polite">Type a post to classify</span></div>
+            <ol class="bars" id="clf-bars" aria-label="Probability of each topic"></ol>
+            <h4 class="mini" id="clf-words-title">Words that decided it</h4>
+            <ul class="words" id="clf-words"></ul>
+            <p class="note" id="clf-note"></p>
+          </div>
+        </div>
+
+        <p class="fine">Trained in your browser on 32 made-up posts about a data structures course (project, exam, lecture and logistics). It is not the course dataset, and a tiny training set means it will often be wrong. That is part of what it shows.</p>
       </div>
     </section>
 
@@ -190,6 +259,7 @@
             <h3>Natural Language Classifier</h3>
             <p>Sorts Piazza posts by topic after learning from thousands of labeled posts. A multivariate Bernoulli Naive Bayes model on a bag-of-words pipeline, scored with log-probabilities and fallback probabilities for unseen words.</p>
             <p class="stack">C++, machine learning, STL</p>
+            <p><a href="#classifier">Try a small version above</a></p>
           </article>
 
           <article class="card">
@@ -277,6 +347,7 @@
       <p>I&rsquo;m happy to go through any of these projects and how they were built.</p>
       <p class="cta">
         <a class="btn solid" href="mailto:ravipate@umich.edu">ravipate@umich.edu</a>
+        <button class="btn" type="button" id="copy-email">Copy email</button>
         <a class="btn" href="https://github.com/ravipate5607">GitHub</a>
         <a class="btn" href="resume.pdf">Resume (PDF)</a>
       </p>
