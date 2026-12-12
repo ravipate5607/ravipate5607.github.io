@@ -238,3 +238,30 @@ footer { margin-top: 110px; padding: 90px 0 40px; border-top: 1px solid var(--li
   html { scroll-behavior: auto; }
   .scroll .mouse::after, .tape-panel li.new { animation: none; }
 }
+.hero-eyebrow {
+  margin: 0 0 26px;
+  color: var(--dim);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  font-size: clamp(4rem, 11vw, 8rem);
+  font-weight: 300;
+  letter-spacing: -0.075em;
+  line-height: 0.95;
+}
+
+.hero-period {
+  color: #85858d;
+}
+
+.hero .sub {
+  max-width: 35rem;
+  margin-top: 28px;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  line-height: 1.7;
+  color: #a1a1a8;
+}
