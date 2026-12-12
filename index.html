@@ -156,15 +156,15 @@
 
           <div class="panel race-panel" id="race">
             <div class="panel-head">
-              <h3>Why the order book uses a heap</h3>
+              <h3>Race: binary heap vs sorted array</h3>
               <ul class="key">
-                <li><i class="k-line"></i>Sorted array</li>
-                <li><i class="k-dash"></i>Binary heap</li>
+                <li><i class="k-line"></i>Binary heap</li>
+                <li><i class="k-dash"></i>Sorted array</li>
               </ul>
             </div>
-            <p class="race-note">Each side of the book is a priority queue that hands back the best price first. Here two versions handle the same random stream of orders. Every order is added, and about half the time the best order is taken off. The chart counts how many comparisons each one makes.</p>
+            <p class="race-note">Each side of the book is a priority queue that hands back the best price first. Here two versions process the same random orders: every order is added, and about half the time the best order is taken off. Each comparison counts as one step, so the version that needs fewer steps finishes first. The chart shows orders finished (up) against comparisons spent (right).</p>
             <div class="race-body">
-              <canvas id="chart-race" role="img" aria-label="Line chart comparing comparisons made by a sorted array and a binary heap"></canvas>
+              <canvas id="chart-race" role="img" aria-label="Line chart of orders finished against comparisons spent for a binary heap and a sorted array"></canvas>
               <div class="race-side">
                 <div class="seg" role="group" aria-label="Number of orders">
                   <button class="seg-btn" type="button" data-n="500" aria-pressed="false">500</button>
@@ -172,11 +172,11 @@
                   <button class="seg-btn" type="button" data-n="8000" aria-pressed="false">8,000</button>
                 </div>
                 <button class="btn solid" id="race-run" type="button">Run race</button>
-                <dl class="race-out" aria-live="polite">
-                  <div><dt>Sorted array</dt><dd id="race-sorted">&ndash;</dd></div>
+                <dl class="race-out">
                   <div><dt>Binary heap</dt><dd id="race-heap">&ndash;</dd></div>
-                  <div><dt>Difference</dt><dd id="race-ratio">&ndash;</dd></div>
+                  <div><dt>Sorted array</dt><dd id="race-sorted">&ndash;</dd></div>
                 </dl>
+                <p class="race-sum" id="race-ratio" aria-live="polite">Press Run race to start.</p>
               </div>
             </div>
           </div>
@@ -243,7 +243,7 @@
               <li>Older nutrition data can&rsquo;t be replaced without a manager&rsquo;s confirmation.</li>
               <li>Stock changes are saved as a transaction history.</li>
             </ul>
-            <p class="stack">React, Vite, Node, Express, PostgreSQL. I defined the scope and requirements and directed development with an AI coding assistant.</p>
+            <p class="stack">React, Vite, Node, Express, PostgreSQL. I defined the scope and requirements and led development.</p>
           </article>
 
           <article class="card">
@@ -265,7 +265,7 @@
           <article class="card">
             <p class="tag">EECS course project</p>
             <h3>Euchre Card Game</h3>
-            <p>A fully playable Euchre game with a computer opponent that evaluates its hand, picks trump and chooses plays. Human and AI players are interchangeable behind one interface.</p>
+            <p>A fully playable Euchre game with a computer opponent that evaluates its hand, picks trump and chooses plays. Human and computer players are interchangeable behind one interface.</p>
             <p class="stack">C++, object-oriented programming</p>
           </article>
 
@@ -290,7 +290,7 @@
               <h3>Tech consultant</h3>
               <p class="org">Reach Consulting Group</p>
               <ul>
-                <li>Defined requirements and led development of ingredient inventory and recipe nutrition features for a client&rsquo;s menu-planning web app, with an AI coding assistant.</li>
+                <li>Defined requirements and led development of ingredient inventory and recipe nutrition features for a client&rsquo;s menu-planning web app.</li>
                 <li>Designed a strict nutrition calculator that converts units exactly or flags them as unsupported, never treats missing data as zero, and labels each recipe Verified, Incomplete or Estimated.</li>
                 <li>Worked with a consulting team on a centralized menu planning application for a county government client, supporting nutrition management, meal planning and kitchen workflows.</li>
               </ul>

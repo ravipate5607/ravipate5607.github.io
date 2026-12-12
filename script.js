@@ -551,9 +551,11 @@ var ChartUtil = (function () {
 })();
 
 // ===============================================================
-// 4) Data structure race: sorted array vs binary heap.
-//    Both handle the same random stream of orders. We count
-//    comparisons, which is how the C++ project compares them too.
+// 4) Data structure race: binary heap vs sorted array.
+//    Both process the same random stream of orders. Every comparison
+//    counts as one step, so the structure that needs fewer comparisons
+//    finishes first. The chart plots orders finished against
+//    comparisons spent.
 // ===============================================================
 (function () {
   var canvas = document.getElementById('chart-race');
@@ -566,17 +568,13 @@ var ChartUtil = (function () {
   var segBtns = document.querySelectorAll('.seg-btn');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var n = 2000, raf = null, last = null, lastIdx = 0;
+  var n = 2000, raf = null, last = null, lastT = 0;
 
   function fmt(v) { return Math.round(v).toLocaleString('en-US'); }
   function short(v) {
     if (v >= 1e6) return (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M';
-    if (v >= 1e3) return Math.round(v / 1e3) + 'k';
+    if (v >= 1e3) return (v / 1e3).toFixed(v % 1e3 ? 1 : 0).replace('.0', '') + 'k';
     return String(Math.round(v));
-  }
-  function niceMax(v) {
-    var p = Math.pow(10, Math.floor(Math.log(v) / Math.LN10));
-    return Math.ceil(v / p) * p;
   }
 
   function rng(seed) {
@@ -585,12 +583,12 @@ var ChartUtil = (function () {
     return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
   }
 
+  // cs[i] and ch[i] hold the comparisons each structure has made after i orders
   function simulate(count, seed) {
     var r = rng(seed);
     var sa = [], sc = 0;   // sorted array (ascending, best price at the end)
     var ha = [], hc = 0;   // binary max-heap
-    var step = Math.max(1, Math.floor(count / 80));
-    var pts = [[0, 0, 0]];
+    var cs = [0], ch = [0];
 
     for (var i = 1; i <= count; i++) {
       var x = Math.floor(r() * 1000000);
@@ -632,43 +630,74 @@ var ChartUtil = (function () {
           ha[m] = lastItem;
         }
       }
-
-      if (i % step === 0 || i === count) pts.push([i, sc, hc]);
+      cs.push(sc);
+      ch.push(hc);
     }
-    return { n: count, pts: pts, sorted: sc, heap: hc };
+    return { n: count, cs: cs, ch: ch };
   }
 
-  function draw(res, idx) {
+  // how many orders are finished once t comparisons have been spent
+  function finished(cum, t) {
+    var lo = 0, hi = cum.length - 1;
+    while (lo < hi) {
+      var mid = (lo + hi + 1) >> 1;
+      if (cum[mid] <= t) lo = mid; else hi = mid - 1;
+    }
+    return lo;
+  }
+
+  function draw(res, t) {
     var c = ChartUtil.setup(canvas);
     var ctx = c.ctx, w = c.w, h = c.h;
-    var left = 52, top = 10, bottom = h - 26;
-    var maxY = niceMax(Math.max(res.sorted, res.heap));
+    var left = 52, top = 14, bottom = h - 26;
+    var xMax = res.cs[res.n];
+    var heapTotal = res.ch[res.n];
+    var stride = Math.max(1, Math.floor(res.n / 200));
 
-    ChartUtil.grid(ctx, w, h, left, top, bottom, 0, maxY, short);
+    ChartUtil.grid(ctx, w, h, left, top, bottom, 0, res.n, short);
 
-    function X(i) { return left + (w - left - 10) * (i / res.n); }
-    function Y(v) { return bottom - (bottom - top) * (v / maxY); }
+    function X(v) { return left + (w - left - 14) * (v / xMax); }
+    function Y(k) { return bottom - (bottom - top) * (k / res.n); }
 
-    function line(col, dash, color, width) {
+    function line(cum, dash, color, width) {
+      var k = finished(cum, t);
+      var endX = Math.min(t, cum[res.n]);
       ctx.beginPath();
-      for (var i = 0; i <= idx; i++) {
-        var p = res.pts[i];
-        if (i) ctx.lineTo(X(p[0]), Y(p[col])); else ctx.moveTo(X(p[0]), Y(p[col]));
-      }
+      ctx.moveTo(X(0), Y(0));
+      for (var i = stride; i <= k; i += stride) ctx.lineTo(X(cum[i]), Y(i));
+      ctx.lineTo(X(cum[k]), Y(k));
+      ctx.lineTo(X(endX), Y(k));
       ctx.setLineDash(dash);
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.lineJoin = 'round';
       ctx.stroke();
       ctx.setLineDash([]);
-      var e = res.pts[idx];
       ctx.beginPath();
-      ctx.arc(X(e[0]), Y(e[col]), 4, 0, Math.PI * 2);
+      ctx.arc(X(endX), Y(k), 4.5, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
     }
-    line(2, [6, 5], '#9a9aa2', 2);
-    line(1, [], '#ffffff', 2.2);
+
+    // marker where the heap crosses the finish line
+    if (t >= heapTotal) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(X(heapTotal) + 0.5, top);
+      ctx.lineTo(X(heapTotal) + 0.5, bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#a1a1a8';
+      ctx.font = '12px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('Heap done', X(heapTotal) + 8, top + 14);
+    }
+
+    line(res.cs, [6, 5], '#9a9aa2', 2);
+    line(res.ch, [], '#ffffff', 2.4);
 
     ctx.fillStyle = '#6f6f77';
     ctx.font = '12px Inter, sans-serif';
@@ -676,41 +705,57 @@ var ChartUtil = (function () {
     ctx.textAlign = 'left';
     ctx.fillText('0', left, h - 6);
     ctx.textAlign = 'right';
-    ctx.fillText(fmt(res.n) + ' orders', w - 2, h - 6);
+    ctx.fillText(fmt(xMax) + ' comparisons', w - 2, h - 6);
   }
 
   function finish(res) {
-    var ratio = res.sorted / res.heap;
-    outR.textContent = ratio >= 1.5
-      ? (ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)) + '× more'
-      : 'About the same';
+    var heapTotal = res.ch[res.n];
+    var sortedTotal = res.cs[res.n];
+    var pct = Math.round(finished(res.cs, heapTotal) / res.n * 100);
+    var ratio = sortedTotal / heapTotal;
+    if (ratio >= 1.5) {
+      outR.textContent = 'The heap finished first. At that moment the sorted array was ' + pct +
+        '% done, and overall it needed ' + (ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)) +
+        '\u00d7 as many comparisons.';
+    } else {
+      outR.textContent = 'Close race: at this size the two need about the same number of comparisons.';
+    }
     canvas.setAttribute('aria-label',
-      'Line chart: after ' + fmt(res.n) + ' orders the sorted array made ' + fmt(res.sorted) +
-      ' comparisons and the binary heap made ' + fmt(res.heap) + '.');
+      'Line chart of orders finished against comparisons spent. The binary heap finished ' + fmt(res.n) +
+      ' orders after ' + fmt(heapTotal) + ' comparisons. The sorted array needed ' + fmt(sortedTotal) + '.');
   }
 
   function play() {
     cancelAnimationFrame(raf);
-    var seed = Math.floor(Math.random() * 2000000000) + 1;
-    var res = simulate(n, seed);
-    last = res;
-    runBtn.textContent = 'Run again';
-    outR.textContent = '–';
-    var t0 = null;
+    try {
+      var seed = Math.floor(Math.random() * 2000000000) + 1;
+      var res = simulate(n, seed);
+      last = res;
+      var heapTotal = res.ch[res.n];
+      var sortedTotal = res.cs[res.n];
+      runBtn.textContent = 'Run again';
+      outR.textContent = 'Racing\u2026';
 
-    function frame(ts) {
-      if (t0 === null) t0 = ts;
-      var t = reduce ? 1 : Math.min(1, (ts - t0) / 1800);
-      var e = 1 - Math.pow(1 - t, 3);
-      var idx = Math.round(e * (res.pts.length - 1));
-      lastIdx = idx;
-      draw(res, idx);
-      var p = res.pts[idx];
-      outS.textContent = fmt(p[1]);
-      outH.textContent = fmt(p[2]);
-      if (t < 1) raf = requestAnimationFrame(frame); else finish(res);
+      var P1 = 1700, P2 = 1300;   // heap's run, then the sorted array catching up
+      var t0 = null;
+
+      var frame = function (ts) {
+        if (t0 === null) t0 = ts;
+        var el = ts - t0;
+        var T;
+        if (reduce) T = sortedTotal;
+        else if (el < P1) T = heapTotal * (el / P1);
+        else T = heapTotal + (sortedTotal - heapTotal) * (1 - Math.pow(1 - Math.min(1, (el - P1) / P2), 2));
+        lastT = T;
+        draw(res, T);
+        outH.textContent = fmt(finished(res.ch, T)) + ' of ' + fmt(res.n);
+        outS.textContent = fmt(finished(res.cs, T)) + ' of ' + fmt(res.n);
+        if (!reduce && el < P1 + P2) raf = requestAnimationFrame(frame); else finish(res);
+      };
+      raf = requestAnimationFrame(frame);
+    } catch (err) {
+      outR.textContent = 'The race could not run in this browser.';
     }
-    raf = requestAnimationFrame(frame);
   }
 
   Array.prototype.forEach.call(segBtns, function (b) {
@@ -725,7 +770,7 @@ var ChartUtil = (function () {
   runBtn.addEventListener('click', play);
 
   window.addEventListener('resize', function () {
-    if (last) draw(last, lastIdx);
+    if (last) draw(last, lastT);
   });
 
   ChartUtil.message(ChartUtil.setup(canvas), 'Choose a size, then run the race');

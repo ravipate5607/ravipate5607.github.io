@@ -296,7 +296,7 @@ footer { margin-top: 110px; padding: 90px 0 40px; border-top: 1px solid var(--li
 /* ---------- data structure race ---------- */
 .race-panel { grid-column: 1 / -1; }
 .race-note { max-width: 72ch; margin: 0 0 16px; color: var(--dim); font-size: 0.95rem; }
-.race-body { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 28px; align-items: start; }
+.race-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; }
 .race-panel canvas { height: 260px; }
 .race-side { display: flex; flex-direction: column; gap: 14px; }
 .race-side .btn { align-self: flex-start; }
@@ -356,3 +356,5 @@ footer { margin-top: 110px; padding: 90px 0 40px; border-top: 1px solid var(--li
 @media (max-width: 720px) {
   html { scroll-padding-top: 118px; }
 }
+
+.race-sum { margin: 0; color: var(--dim); font-size: 0.93rem; }
