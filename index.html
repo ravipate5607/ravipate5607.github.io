@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ravi Patel</title>
+  <meta name="description" content="Ravi Patel, Computer Science student at the University of Michigan. Projects, experience and resume.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="brand" href="#top">Ravi Patel</a>
+    <nav>
+      <a href="#demo">Demo</a>
+      <a href="#projects">Projects</a>
+      <a href="#experience">Experience</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="top">
+
+    <section class="intro">
+      <p class="eyebrow">University of Michigan &middot; B.S. Computer Science</p>
+      <h1>Hi, I'm Ravi.</h1>
+      <p class="lead">I build software in C++, Python and JavaScript: priority-queue-driven simulations, a machine learning classifier, and a meal planning tool for a real client.</p>
+      <p class="actions">
+        <a class="btn" href="resume.pdf">Resume (PDF)</a>
+        <a class="btn btn-ghost" href="#projects">See my work</a>
+      </p>
+    </section>
+
+    <section class="numbers" aria-label="By the numbers">
+      <div><span class="num">3.87</span><span class="cap">GPA, University of Michigan</span></div>
+      <div><span class="num">150+</span><span class="cap">attendees at community events I've led</span></div>
+      <div><span class="num">700</span><span class="cap">hours contributed to community initiatives</span></div>
+    </section>
+
+    <section id="demo">
+      <h2>Try it: a tiny order matcher</h2>
+      <p class="section-note">A simplified, single-stock version of the idea behind my Stock Market Simulation project. Buyers and sellers are matched by price first, then by who arrived first. Add a few orders and watch trades happen.</p>
+
+      <form id="order-form" class="order-form">
+        <label>Side
+          <select id="side">
+            <option value="buy">Buy</option>
+            <option value="sell">Sell</option>
+          </select>
+        </label>
+        <label>Price ($)
+          <input id="price" type="number" min="1" step="1" value="100" required>
+        </label>
+        <label>Quantity
+          <input id="qty" type="number" min="1" step="1" value="10" required>
+        </label>
+        <button class="btn" type="submit">Submit order</button>
+        <button class="btn btn-ghost" type="button" id="load-example">Load example</button>
+        <button class="btn btn-ghost" type="button" id="reset">Reset</button>
+      </form>
+
+      <div class="books">
+        <div class="book">
+          <h3>Buy orders <small>highest price first</small></h3>
+          <ol id="buy-book" class="orders"></ol>
+        </div>
+        <div class="book">
+          <h3>Sell orders <small>lowest price first</small></h3>
+          <ol id="sell-book" class="orders"></ol>
+        </div>
+        <div class="book">
+          <h3>Trades</h3>
+          <ol id="trade-log" class="orders"></ol>
+        </div>
+      </div>
+      <p class="fineprint">Simplified for the web: when two orders match, the trade happens at the price of the order that arrived first.</p>
+    </section>
+
+    <section id="projects">
+      <h2>Projects</h2>
+
+      <div class="cards">
+        <article class="card">
+          <h3>Ingredient Inventory System</h3>
+          <p class="stack">Python &middot; Databases &middot; Reach Consulting Group</p>
+          <p><strong>What it does.</strong> Lets kitchen staff track ingredient quantities, units, suppliers, costs, allergens and usage inside a meal planning application built for a client.</p>
+          <p><strong>How it works.</strong> I designed the database structures and inventory functionality behind ingredient additions, quantity updates, purchase records and usage tracking, so inventory data stays accurate for day-to-day kitchen operations.</p>
+          <p class="links">Client work, so there is no public code link.</p>
+        </article>
+
+        <article class="card">
+          <h3>Stock Market Simulation</h3>
+          <p class="stack">C++ &middot; Data Structures &middot; OOP &middot; STL &middot; Templates</p>
+          <p><strong>What it does.</strong> Simulates a stock market that processes streaming buy and sell orders across multiple stocks and matches trades by price and arrival time.</p>
+          <p><strong>How it works.</strong> I wrote templated priority queues (sorted, binary heap and pairing heap) behind a shared interface, and built analytics on top: running median prices, per-trader transaction summaries and a time-traveler profit analysis.</p>
+          <p class="links"><a href="#demo">Try the simplified demo &uarr;</a></p>
+        </article>
+
+        <article class="card">
+          <h3>Natural Language ML Classifier</h3>
+          <p class="stack">C++ &middot; Machine Learning &middot; NLP &middot; STL</p>
+          <p><strong>What it does.</strong> Automatically sorts Piazza posts by topic and relevance after learning from thousands of labeled posts.</p>
+          <p><strong>How it works.</strong> A multivariate Bernoulli Naive Bayes model on a bag-of-words pipeline (std::map and std::set), scored with log-probabilities, class priors and fallback probabilities for words it has never seen.</p>
+        </article>
+
+        <article class="card">
+          <h3>Euchre Card Game</h3>
+          <p class="stack">C++ &middot; Object-Oriented Programming &middot; AI</p>
+          <p><strong>What it does.</strong> A fully playable Euchre game where you can play against a computer player.</p>
+          <p><strong>How it works.</strong> Modular classes for cards, players, hands, decks and game state. The computer player evaluates its hand, selects trump and chooses plays, and human and AI strategies are interchangeable.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="experience">
+      <h2>Experience</h2>
+
+      <article class="job">
+        <div class="job-head">
+          <h3>Tech Consultant, Reach Consulting Group</h3>
+          <span class="dates">2026 &ndash; Present &middot; Ann Arbor, MI</span>
+        </div>
+        <ul>
+          <li>Built a Python-based ingredient inventory system for a client-facing meal planning application.</li>
+          <li>Designed database structures and inventory features covering additions, quantity updates, purchase records and usage tracking.</li>
+          <li>Worked with a consulting team on a centralized menu planning application for the St. Joseph County Commission on Aging, supporting nutrition management, meal planning and kitchen workflows.</li>
+        </ul>
+      </article>
+
+      <article class="job">
+        <div class="job-head">
+          <h3>President, Nar Narayan Dev Yuvak Mangal (NNDYM)</h3>
+          <span class="dates">2020 &ndash; Present &middot; Pontiac, MI</span>
+        </div>
+        <ul>
+          <li>Set up technology for local facilities: ran Ethernet through attic spaces to extend Wi-Fi coverage and installed security camera systems.</li>
+          <li>Produced multi-platform live broadcasts, configuring multi-camera switching, audio and live visual transitions for remote audiences.</li>
+          <li>Led weekly youth programs and large community events for 150+ attendees, coordinating schedules, transportation, setup and volunteers across 700 hours of service.</li>
+        </ul>
+      </article>
+    </section>
+
+    <section id="about">
+      <h2>About</h2>
+      <p>I'm a Computer Science student at the University of Michigan (since 2025) with coursework in Data Structures and Algorithms, Object-Oriented Programming and Discrete Mathematics.</p>
+      <div class="skills">
+        <p><strong>Languages</strong> C/C++, JavaScript, HTML/CSS, Python</p>
+        <p><strong>Tools</strong> Git, GitHub, Linux/Unix, Make, Valgrind, VS Code, SSH, Jupyter Notebook, Bash, NumPy</p>
+        <p><strong>Certifications</strong> HTML/CSS, JavaScript, HTML5 Application Development, CompTIA IT Fundamentals, Fusion 360</p>
+      </div>
+      <p>Outside of class: Detroit Lions, Michigan athletics, gardening, the Ferrari Formula One team and the Detroit Pistons.</p>
+    </section>
+
+  </main>
+
+  <footer id="contact">
+    <h2>Contact</h2>
+    <p>
+      <a href="mailto:ravipate@umich.edu">ravipate@umich.edu</a> &middot;
+      <a href="https://github.com/ravipate5607">GitHub</a> &middot;
+      <a href="resume.pdf">Resume (PDF)</a>
+    </p>
+    <p class="fineprint">&copy; 2026 Ravi Patel</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
